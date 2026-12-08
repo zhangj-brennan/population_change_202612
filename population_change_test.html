@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Population Change Test</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Page-specific layout only; style.css is untouched. */
+  /* style.css looks for fonts in ../Benton Sans/, but they live in ./Benton Sans/ */
+  @font-face { font-family: "Benton"; src: url("Benton Sans/Benton Sans Book.otf"); }
+  @font-face { font-family: "BentonStrong"; src: url("Benton Sans/Benton Sans Bold.otf"); }
+  @font-face { font-family: "BentonMedium"; src: url("Benton Sans/Benton Sans Medium.otf"); }
+  .two-col {
+    display: grid;
+    grid-template-columns: minmax(260px, 380px) 1fr;
+    gap: var(--card-gap);
+    max-width: 1000px;
+    margin-top: 20px;
+    align-items: start;
+  }
+  .two-col .panel { margin-top: 0; }
+  .detail {
+    border-top: 1px solid black;
+    padding-top: 12px;
+    min-height: 120px;
+  }
+  .detail h3 { margin-bottom: 10px; }
+  .detail-name {
+    font-family: "BentonStrong";
+    font-size: 20px;
+    line-height: 1.3;
+  }
+  .detail-hint {
+    font-family: "Benton";
+    font-size: 13px;
+  }
+  path.state { fill: var(--purple); }
+  path.state.is-selected { stroke: black; stroke-width: 3; }
+  g.state-label text.abbr {
+    font-family: "BentonStrong";
+    font-size: 18px;
+    fill: white;
+  }
+  @media (max-width: 640px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="container">
+  <div id="title">
+    <h1>Population Change Test</h1>
+  </div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="map-wrap">
+        <svg id="chart" viewBox="0 0 880 640" role="img" aria-label="Tile grid of US states"></svg>
+      </div>
+    </div>
+
+    <div class="detail" id="detail">
+      <h3>State</h3>
+      <div class="detail-name" id="detailName"></div>
+      <div class="detail-hint" id="detailHint">Hover over or tap a state.</div>
+    </div>
+  </div>
+
+  <p class="footnote"><strong>Source:</strong> Census Bureau Vintage 2025 population estimates.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script>
+(function () {
+  const GRID = {
+    AK:[0,0], ME:[10,0],
+    NH:[10,1], VT:[9,1],
+    WA:[0,2], ID:[1,2], MT:[2,2], ND:[3,2], MN:[4,2], WI:[5,2], MI:[6,2], NY:[7,2], MA:[9,2], RI:[10,2],
+    OR:[0,3], NV:[1,3], WY:[2,3], SD:[3,3], IA:[4,3], IL:[5,3], IN:[6,3], OH:[7,3], PA:[8,3], NJ:[9,3], CT:[10,3],
+    CA:[0,4], UT:[1,4], CO:[2,4], NE:[3,4], MO:[4,4], KY:[5,4], WV:[6,4], VA:[7,4], MD:[8,4], DE:[9,4],
+    AZ:[1,5], NM:[2,5], KS:[3,5], AR:[4,5], TN:[5,5], NC:[6,5], SC:[7,5], DC:[8,5],
+    OK:[3,6], LA:[4,6], MS:[5,6], AL:[6,6], GA:[7,6],
+    HI:[0,7], TX:[3,7], FL:[8,7]
+  };
+
+  const NAMES = {
+    AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",
+    CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",
+    HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",
+    LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",
+    MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",
+    NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",
+    OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",
+    SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",
+    WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"
+  };
+
+  const CELL = 80, GAP = 3;
+  const states = Object.entries(GRID).map(([abbr, [col, row]]) => ({
+    abbr,
+    name: NAMES[abbr],
+    x: col * CELL + GAP / 2,
+    y: row * CELL + GAP / 2,
+    s: CELL - GAP,
+    cx: col * CELL + CELL / 2,
+    cy: row * CELL + CELL / 2
+  }));
+
+  const svg = d3.select("#chart");
+  const detailName = document.getElementById("detailName");
+  const detailHint = document.getElementById("detailHint");
+  let selected = null;
+
+  function show(d) {
+    detailName.textContent = d ? d.name : "";
+    detailHint.style.display = d ? "none" : "";
+  }
+
+  const paths = svg.append("g").selectAll("path.state")
+    .data(states)
+    .join("path")
+    .attr("class", "state")
+    .attr("d", d => `M${d.x},${d.y}h${d.s}v${d.s}h${-d.s}Z`)
+    .on("mouseenter", function (event, d) {
+      paths.classed("is-hover", false);
+      d3.select(this).classed("is-hover", true).raise();
+      show(d);
+    })
+    .on("mouseleave", function () {
+      d3.select(this).classed("is-hover", false);
+      show(selected);
+    })
+    .on("click", function (event, d) {
+      selected = selected === d ? null : d;
+      paths.classed("is-selected", p => p === selected);
+      if (selected) d3.select(this).raise();
+      show(selected);
+    });
+
+  svg.append("g").selectAll("g.state-label")
+    .data(states)
+    .join("g")
+    .attr("class", "state-label")
+    .attr("transform", d => `translate(${d.cx},${d.cy})`)
+    .append("text")
+    .attr("class", "abbr")
+    .text(d => d.abbr);
+})();
+</script>
+</body>
+</html>

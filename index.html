@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Components of Population Change</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* style.css looks for fonts in ../Benton Sans/, but they live in ./Benton Sans/ */
+  @font-face { font-family: "Benton"; src: url("Benton Sans/Benton Sans Book.otf"); }
+  @font-face { font-family: "BentonStrong"; src: url("Benton Sans/Benton Sans Bold.otf"); }
+  @font-face { font-family: "BentonMedium"; src: url("Benton Sans/Benton Sans Medium.otf"); }
+  #container { max-width: 880px; margin: 10px auto; padding: 0 10px; }
+  #title { max-width: none; padding-top: 7px; } /* style.css has 14px */
+  .two-col {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: var(--card-gap);
+    margin-top: 20px;
+    align-items: start;
+  }
+  .two-col .panel { margin-top: 0; max-width: none; }
+  .two-col .map-wrap { padding: 0; }
+  .chart-col h3 { font-family: "BentonStrong"; font-weight: normal; font-size: 13px; line-height: 1.3; margin-bottom: 6px;
+    padding-left: calc(52 / 556 * 100%); /* chart's left margin (52 of 556 units), so it lines up with the plot at any width */ }
+  .footnote { font-size: 11px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-bottom: 6px; }
+  .chart-head h3 { margin-bottom: 0; }
+  .unit-toggle { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-right: calc(16 / 556 * 100%); /* chart's right margin, so it ends where the plot ends */ }
+  .unit-label { font-family: "Benton"; font-size: 11px; color: #8a8a8a; cursor: pointer; }
+  .unit-label.is-on { color: black; }
+  .unit-switch { position: relative; width: 28px; height: 15px; padding: 0; border: 1px solid black; border-radius: 0; background: white; cursor: pointer; }
+  .unit-switch .knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: 9px; background: black; transition: left 0.15s; }
+  .unit-switch[aria-checked="true"] .knob { left: 15px; }
+  .line-chart .axis text { font-family: "Benton"; font-weight: normal; font-size: 11px; fill: black; }
+  .line-chart .axis path { display: none; }
+  .line-chart .axis.y line { stroke: #dbdada; }
+  .line-chart .axis.x line { stroke: black; }
+  .line-chart .zero-line { stroke: black; stroke-width: 1; }
+  .line-chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .line-chart .dot { stroke: none; }
+  .line-chart .focus-line { stroke: black; stroke-width: 1; stroke-dasharray: 2 2; }
+  .line-chart .focus-dot { stroke: none; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding-left: calc(52 / 556 * 100%); }
+  .chart-legend span { display: flex; align-items: center; gap: 5px; font-family: "Benton"; font-weight: normal; font-size: 11px; }
+  .chart-legend i { display: inline-block; width: 14px; height: 3px; }
+  .region-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 32px; /* 32px between United States and the regions */
+    grid-column: 1 / -1;
+  }
+  .region-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  /* Height = one cartogram square at 300px wide: (80 - 9) / 880 × 300 */
+  .region-buttons .toggle-btn {
+    font-size: 13px;
+    height: calc(300px * 71 / 880);
+    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .region-buttons .toggle-btn.region { font-family: "BentonStrong"; }
+  .region-buttons .toggle-btn.active { background-color: black; color: white; }
+  /* Exactly 1px at any map size, matching the 1px border on the buttons */
+  path.state, path.state.is-hover { fill: white; stroke: black; stroke-width: 1px; vector-effect: non-scaling-stroke; shape-rendering: crispEdges; }
+  .tooltip { transition: none; } /* style.css fades it in */
+  path.state.is-out { stroke: var(--div-mid); }
+  path.state.is-selected { fill: var(--yellow); stroke: black; }
+  g.state-label text.abbr {
+    font-family: "BentonMedium";
+    font-size: 30px; /* ~10px on screen at 300px wide */
+    fill: black;
+  }
+  g.state-label.is-out text.abbr { fill: #8a8a8a; }
+  g.state-label.is-selected text.abbr { fill: black; }
+  @media (max-width: 500px) {
+    .two-col { grid-template-columns: 1fr; }
+    .two-col .map-wrap { padding: 0 32px; }
+  }
+</style>
+</head>
+<body>
+<div id="container">
+  <div id="title">
+    <h1>Components of Population Change</h1>
+  </div>
+
+  <div class="two-col">
+    <div class="region-buttons" id="regionButtons" role="group" aria-label="Filter by region"></div>
+    <div class="panel">
+      <div class="map-wrap">
+        <svg id="chart" viewBox="0 0 880 640" role="img" aria-label="Tile grid of US states"></svg>
+      </div>
+    </div>
+    <div class="chart-col">
+      <div class="chart-head">
+        <h3 id="compTitle"></h3>
+        <div class="unit-toggle">
+          <span class="unit-label is-on" data-unit="count">Count</span>
+          <button class="unit-switch" role="switch" aria-checked="false" aria-label="Show percent of total annual change"><span class="knob"></span></button>
+          <span class="unit-label" data-unit="percent">Percent of total annual change</span>
+        </div>
+      </div>
+      <svg id="compChart" class="line-chart" role="img" aria-label="Line chart of natural change, international migration and domestic migration, 2020 to 2025"></svg>
+      <div class="chart-legend" id="compLegend"></div>
+    </div>
+  </div>
+  <p class="footnote"><strong>Source:</strong> Census Bureau, Vintage 2025 components of change for states</p>
+</div>
+
+<div id="tooltip" class="tooltip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script>
+(async function () {
+  const GRID = {
+    AK:[0,0], ME:[10,0],
+    NH:[10,1], VT:[9,1],
+    WA:[0,2], ID:[1,2], MT:[2,2], ND:[3,2], MN:[4,2], WI:[5,2], MI:[6,2], NY:[8,2], MA:[9,2], RI:[10,2],
+    OR:[0,3], NV:[1,3], WY:[2,3], SD:[3,3], IA:[4,3], IL:[5,3], IN:[6,3], OH:[7,3], PA:[8,3], NJ:[9,3], CT:[10,3],
+    CA:[0,4], UT:[1,4], CO:[2,4], NE:[3,4], MO:[4,4], KY:[5,4], WV:[6,4], VA:[7,4], MD:[8,4], DE:[9,4],
+    AZ:[1,5], NM:[2,5], KS:[3,5], AR:[4,5], TN:[5,5], NC:[6,5], SC:[7,5], DC:[8,5],
+    OK:[3,6], LA:[4,6], MS:[5,6], AL:[6,6], GA:[7,6],
+    HI:[0,7], TX:[3,7], FL:[8,7]
+  };
+
+  // Lookup only: the CSV identifies states by FIPS code, the grid by postal abbreviation.
+  const FIPS_TO_ABBR = {
+    "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC",
+    "12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY",
+    "22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT",
+    "31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH",
+    "40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT",
+    "50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"
+  };
+
+  // Load the Census file live. The file starts with a byte-order mark, which is stripped
+  // so the first column is read as "SUMLEV".
+  let rows;
+  try {
+    const text = await d3.text("NST-EST2025-ALLDATA.csv");
+    rows = d3.csvParse(text.replace(/^﻿/, ""), d3.autoType);
+  } catch (err) {
+    document.querySelector(".map-wrap").insertAdjacentHTML("beforeend",
+      '<div class="status">Could not load NST-EST2025-ALLDATA.csv. Open this page through a local web server rather than directly from the file.</div>');
+    return;
+  }
+
+  // SUMLEV: 10 = nation, 20 = region, 30 = division, 40 = state
+  const nationRow = rows.find(d => d.SUMLEV === 10);
+
+  const CELL = 80, GAP = 9; // 9 units ≈ 3px on screen at 300px wide
+  const states = rows
+    .filter(d => d.SUMLEV === 40)
+    .map(d => ({ data: d, abbr: FIPS_TO_ABBR[String(d.STATE).padStart(2, "0")] }))
+    .filter(d => d.abbr && GRID[d.abbr]) // drops Puerto Rico, which has no tile
+    .map(({ data, abbr }) => {
+      const [col, row] = GRID[abbr];
+      return {
+        abbr,
+        name: data.NAME,
+        data,
+        x: col * CELL + GAP / 2,
+        y: row * CELL + GAP / 2,
+        s: CELL - GAP,
+        cx: col * CELL + CELL / 2,
+        cy: row * CELL + CELL / 2
+      };
+    });
+
+  const svg = d3.select("#chart");
+  const tooltip = d3.select("#tooltip");
+
+  const paths = svg.append("g").selectAll("path.state")
+    .data(states)
+    .join("path")
+    .attr("class", "state")
+    .attr("d", d => `M${d.x},${d.y}h${d.s}v${d.s}h${-d.s}Z`)
+    .on("mouseenter", function () {
+      paths.classed("is-hover", false);
+      d3.select(this).classed("is-hover", true).raise();
+    })
+    .on("mouseleave", function () {
+      d3.select(this).classed("is-hover", false);
+    })
+    .on("click", (event, d) => selectState(d));
+
+  const labels = svg.append("g").selectAll("g.state-label")
+    .data(states)
+    .join("g")
+    .attr("class", "state-label")
+    .attr("transform", d => `translate(${d.cx},${d.cy})`);
+  labels.append("text")
+    .attr("class", "abbr")
+    .text(d => d.abbr);
+
+  // ---- Line charts ------------------------------------------------------
+  // Which CSV columns to plot and the date each one refers to.
+  const YEARS = [2020, 2021, 2022, 2023, 2024, 2025];
+  const COMP_SERIES = [
+    { key: "natural", prefix: "NATURALCHG",       name: "Natural change",          color: "#4d4d4d" },
+    { key: "intl",    prefix: "INTERNATIONALMIG", name: "International migration", color: "var(--yellow)" },
+    { key: "dom",     prefix: "DOMESTICMIG",      name: "Domestic migration",      color: "var(--purple)" }
+  ].map(s => ({
+    ...s,
+    points: YEARS.map(yr => ({ col: `${s.prefix}${yr}`, totalCol: `NPOPCHG_${yr}`, date: new Date(yr, 0, 1), label: String(yr) }))
+  }));
+
+  const CW = 556;
+  const M = { top: 12, right: 16, bottom: 28, left: 52 };
+  // Each point sits exactly on its year's tick on the x-axis.
+  const X_DOMAIN = [new Date(2020, 0, 1), new Date(2025, 0, 1)];
+  // "count" plots the raw numbers; "percent" plots each component as a share of
+  // that year's total population change (NPOPCHG). Set by the Count / Percent switch.
+  let unit = "count";
+  const FORMATS = {
+    count:   { axis: d3.format("~s"), value: d3.format("+,") },
+    percent: { axis: d => d3.format(",")(d) + "%", value: d => d3.format("+,.1f")(d) + "%" }
+  };
+  function pointValue(row, p) {
+    if (unit === "count") return row[p.col];
+    const total = row[p.totalCol];
+    return total ? 100 * row[p.col] / total : NaN; // no share of a zero total
+  }
+  const has = d => Number.isFinite(d.value);
+  // Hover text always shows both: "+12,345 (42.3%)".
+  const bothValues = v => FORMATS.count.value(v.count) +
+    (v.total ? ` (${FORMATS.percent.value(100 * v.count / v.total)})` : "");
+
+  function makeLineChart(selector, CH, series) {
+    const svg = d3.select(selector).attr("viewBox", `0 0 ${CW} ${CH}`);
+    const x = d3.scaleTime().domain(X_DOMAIN).range([M.left, CW - M.right]);
+    const y = d3.scaleLinear().range([CH - M.bottom, M.top]);
+
+    const gy = svg.append("g").attr("class", "axis y").attr("transform", `translate(${M.left},0)`);
+    svg.append("g").attr("class", "axis x").attr("transform", `translate(0,${CH - M.bottom})`)
+      .call(d3.axisBottom(x).ticks(d3.timeYear.every(1)).tickFormat(d3.timeFormat("%Y")).tickSizeOuter(0));
+    const zeroLine = svg.append("line").attr("class", "zero-line").attr("x1", M.left).attr("x2", CW - M.right);
+    const gSeries = svg.append("g");
+    const focusLine = svg.append("line").attr("class", "focus-line")
+      .attr("y1", M.top).attr("y2", CH - M.bottom).style("opacity", 0);
+    const gFocus = svg.append("g").style("opacity", 0);
+    const lineGen = d3.line().defined(has).x(d => x(d.date)).y(d => y(d.value));
+
+    let data = [];
+    let placeName = "";
+
+    function draw(row) {
+      placeName = row.NAME.replace(/\s*Region$/, "");
+      data = series.map(s => ({ ...s, values: s.points.map(p => ({ ...p, value: pointValue(row, p), count: row[p.col], total: row[p.totalCol] })) }));
+      const all = data.flatMap(s => s.values.map(v => v.value)).filter(Number.isFinite);
+      y.domain([Math.min(0, d3.min(all)), Math.max(0, d3.max(all))]).nice(5);
+
+      gy.call(d3.axisLeft(y).ticks(5).tickFormat(FORMATS[unit].axis).tickSize(-(CW - M.left - M.right)));
+      zeroLine.attr("y1", y(0)).attr("y2", y(0));
+
+      const groups = gSeries.selectAll("g.series")
+        .data(data, d => d.key)
+        .join(enter => {
+          const g = enter.append("g").attr("class", "series");
+          g.append("path").attr("class", "line");
+          return g;
+        });
+      groups.select("path.line")
+        .style("stroke", d => d.color)
+        .attr("d", d => lineGen(d.values));
+      groups.selectAll("circle.dot")
+        .data(d => d.values.filter(has).map(v => ({ ...v, color: d.color })))
+        .join("circle")
+        .attr("class", "dot")
+        .attr("r", 4)
+        .style("fill", d => d.color)
+        .attr("cx", d => x(d.date))
+        .attr("cy", d => y(d.value));
+      hide();
+    }
+
+    function hide() {
+      focusLine.style("opacity", 0);
+      gFocus.style("opacity", 0);
+      tooltip.style("opacity", 0);
+    }
+
+    function show(event) {
+      if (!data.length) return;
+      const [mx] = d3.pointer(event, svg.node());
+      const date = d3.least(data[0].values.map(v => v.date), d => Math.abs(x(d) - mx));
+      const px = x(date);
+      const allHits = data.map(s => ({ s, v: s.values.find(v => +v.date === +date) }));
+      const hits = allHits.filter(d => has(d.v));
+
+      focusLine.attr("x1", px).attr("x2", px).style("opacity", 1);
+      gFocus.style("opacity", 1).selectAll("circle")
+        .data(hits)
+        .join("circle")
+        .attr("class", "focus-dot")
+        .attr("r", 6)
+        .style("fill", d => d.s.color)
+        .attr("cx", px)
+        .attr("cy", d => y(d.v.value));
+
+      const box = svg.node().getBoundingClientRect();
+      const k = box.width / CW;
+      const topY = d3.min(hits, d => y(d.v.value));
+      const rows = allHits.map(d => series.length > 1
+        ? `<br><span class="sub">${d.s.name}: ${bothValues(d.v)}</span>`
+        : `<br><span class="sub">${bothValues(d.v)}</span>`).join("");
+      tooltip
+        .html(`<strong>${placeName}</strong><br><span class="sub">${allHits[0].v.label}</span>${rows}`)
+        .style("top", (box.top + topY * k) + "px")
+        .style("opacity", 1);
+
+      // The box is centered on the point (style.css translates it -50%);
+      // keep its center far enough from both window edges that it never gets cut off.
+      const half = tooltip.node().offsetWidth / 2;
+      const EDGE = 8;
+      const centerX = Math.max(half + EDGE,
+        Math.min(box.left + px * k, document.documentElement.clientWidth - half - EDGE));
+      tooltip.style("left", centerX + "px");
+    }
+
+    svg.append("rect")
+      .attr("x", M.left).attr("y", M.top)
+      .attr("width", CW - M.left - M.right).attr("height", CH - M.top - M.bottom)
+      .attr("fill", "transparent")
+      .on("mousemove", show)
+      .on("mouseleave", hide)
+      .on("touchstart touchmove", event => { event.preventDefault(); show(event); });
+
+    return draw;
+  }
+
+  const drawComp = makeLineChart("#compChart", 240, COMP_SERIES);
+  const compTitle = document.getElementById("compTitle");
+
+  d3.select("#compLegend").selectAll("span")
+    .data(COMP_SERIES)
+    .join("span")
+    .html(d => `<i style="background:${d.color}"></i>${d.name}`);
+
+  // Count / percent switch: redraws the chart in the chosen unit.
+  const unitSwitch = document.querySelector(".unit-switch");
+  const unitLabels = document.querySelectorAll(".unit-label");
+  let currentRow = null;
+  function setUnit(next) {
+    unit = next;
+    unitSwitch.setAttribute("aria-checked", unit === "percent");
+    unitLabels.forEach(l => l.classList.toggle("is-on", l.dataset.unit === unit));
+    if (currentRow) drawComp(currentRow);
+  }
+  unitSwitch.addEventListener("click", () =>
+    setUnit(unitSwitch.getAttribute("aria-checked") === "true" ? "count" : "percent"));
+  unitLabels.forEach(l => l.addEventListener("click", () => setUnit(l.dataset.unit)));
+
+  function drawChart(row) {
+    currentRow = row;
+    compTitle.textContent = row.NAME.replace(/\s*Region$/, "");
+    drawComp(row);
+    alignMap();
+  }
+
+  // Push the cartogram down so its top row of squares lines up with the top
+  // of the line chart's y-axis. Skipped on narrow screens, where they stack.
+  const mapPanel = document.querySelector(".two-col .panel");
+  function alignMap() {
+    mapPanel.style.marginTop = "0px";
+    if (window.matchMedia("(max-width: 500px)").matches) return;
+    const chartBox = document.getElementById("compChart").getBoundingClientRect();
+    const axisTop = chartBox.top + M.top * (chartBox.width / CW);
+    const mapBox = svg.node().getBoundingClientRect();
+    const tileTop = mapBox.top + (GAP / 2) * (mapBox.width / 880);
+    mapPanel.style.marginTop = Math.max(0, axisTop - tileTop) + "px";
+  }
+  window.addEventListener("resize", alignMap);
+  document.fonts.ready.then(alignMap);
+
+  // ---- Region buttons ---------------------------------------------------
+  const buttonsEl = document.getElementById("regionButtons");
+  const buttons = [];
+
+  function addButton(row, label, kind, abbrs, dataRow) {
+    const btn = document.createElement("button");
+    btn.className = `toggle-btn ${kind}`;
+    btn.textContent = label;
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", () => select(btn, abbrs, dataRow));
+    row.append(btn);
+    buttons.push(btn);
+    return btn;
+  }
+
+  function selectState(d) {
+    // Clicking a state clears any region filter and un-highlights every button.
+    buttons.forEach(b => {
+      b.classList.remove("active");
+      b.setAttribute("aria-pressed", "false");
+    });
+    paths.classed("is-out", false);
+    labels.classed("is-out", false);
+    paths.classed("is-selected", p => p === d);
+    labels.classed("is-selected", p => p === d);
+    drawChart(d.data);
+  }
+
+  function select(btn, abbrs, dataRow) {
+    paths.classed("is-selected", false);
+    labels.classed("is-selected", false);
+    drawChart(dataRow);
+    buttons.forEach(b => {
+      b.classList.toggle("active", b === btn);
+      b.setAttribute("aria-pressed", b === btn);
+    });
+    const inSet = abbrs ? new Set(abbrs) : null;
+    const out = d => inSet !== null && !inSet.has(d.abbr);
+    paths.classed("is-out", out);
+    labels.classed("is-out", out);
+  }
+
+  const nationEl = document.createElement("div");
+  nationEl.className = "region-row";
+  buttonsEl.append(nationEl);
+  const usBtn = addButton(nationEl, nationRow.NAME, "region", null, nationRow);
+
+  // Custom regions: each one's figures are the sum of its states' figures.
+  const REGIONS = [
+    { name: "West",      abbrs: ["AK","CA","HI","OR","WA"] },
+    { name: "Mountain",  abbrs: ["AZ","CO","ID","MT","NM","NV","UT","WY"] },
+    { name: "Plains",    abbrs: ["IA","KS","MN","MO","ND","NE","SD"] },
+    { name: "Midwest",   abbrs: ["IL","IN","MI","OH","WI"] },
+    { name: "Northeast", abbrs: ["CT","DE","MA","MD","ME","NH","NJ","NY","PA","RI","VT"] },
+    { name: "South",     abbrs: ["AL","AR","FL","GA","KY","LA","MS","NC","OK","SC","TN","TX","VA","WV"] }
+  ];
+  const byAbbr = new Map(states.map(s => [s.abbr, s.data]));
+  const PLOTTED_COLS = COMP_SERIES.flatMap(s => s.points.flatMap(p => [p.col, p.totalCol]));
+
+  const regionsEl = document.createElement("div");
+  regionsEl.className = "region-row";
+  buttonsEl.append(regionsEl);
+  for (const r of REGIONS) {
+    const row = { NAME: r.name };
+    for (const col of PLOTTED_COLS) row[col] = d3.sum(r.abbrs, a => byAbbr.get(a)[col]);
+    addButton(regionsEl, r.name, "region", r.abbrs, row);
+  }
+
+  select(usBtn, null, nationRow);
+})();
+</script>
+</body>
+</html>
