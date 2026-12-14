@@ -64,14 +64,12 @@
   /* Exactly 1px at any map size, matching the 1px border on the buttons */
   path.state, path.state.is-hover { fill: white; stroke: black; stroke-width: 1px; vector-effect: non-scaling-stroke; shape-rendering: crispEdges; }
   .tooltip { transition: none; } /* style.css fades it in */
-  path.state.is-out { stroke: var(--div-mid); }
   path.state.is-selected { fill: var(--yellow); stroke: black; }
   g.state-label text.abbr {
     font-family: "BentonMedium";
     font-size: 30px; /* ~10px on screen at 300px wide */
     fill: black;
   }
-  g.state-label.is-out text.abbr { fill: #8a8a8a; }
   g.state-label.is-selected text.abbr { fill: black; }
   @media (max-width: 500px) {
     .two-col { grid-template-columns: 1fr; }
@@ -408,25 +406,22 @@
       b.classList.remove("active");
       b.setAttribute("aria-pressed", "false");
     });
-    paths.classed("is-out", false);
-    labels.classed("is-out", false);
     paths.classed("is-selected", p => p === d);
     labels.classed("is-selected", p => p === d);
     drawChart(d.data);
   }
 
   function select(btn, abbrs, dataRow) {
-    paths.classed("is-selected", false);
-    labels.classed("is-selected", false);
+    // A region highlights all its states the way a clicked state is highlighted;
+    // the United States button (no abbrs) highlights none.
+    const inSet = new Set(abbrs || []);
+    paths.classed("is-selected", d => inSet.has(d.abbr));
+    labels.classed("is-selected", d => inSet.has(d.abbr));
     drawChart(dataRow);
     buttons.forEach(b => {
       b.classList.toggle("active", b === btn);
       b.setAttribute("aria-pressed", b === btn);
     });
-    const inSet = abbrs ? new Set(abbrs) : null;
-    const out = d => inSet !== null && !inSet.has(d.abbr);
-    paths.classed("is-out", out);
-    labels.classed("is-out", out);
   }
 
   const nationEl = document.createElement("div");
