@@ -21,7 +21,7 @@
     src: url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Bold.woff2") format("woff2"),
          url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Bold.woff") format("woff"),
          url("Benton Sans/Benton Sans Bold.otf"); }
-  #container { max-width: 880px; margin: 10px auto; padding: 0 10px; }
+  #container { box-sizing: content-box; max-width: 880px; margin: 10px auto; padding: 0 10px; } /* content-box: the 880px excludes the side padding */
   #title { max-width: none; padding-top: 7px; } /* style.css has 14px */
   .two-col {
     display: grid;
