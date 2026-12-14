@@ -85,6 +85,9 @@
   @media (max-width: 500px) {
     .two-col { grid-template-columns: 1fr; }
     .two-col .map-wrap { padding: 0 32px; }
+    /* Place name on its own line, unit tabs below it. */
+    .chart-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .unit-tabs { padding-right: 0; }
   }
 </style>
 </head>
