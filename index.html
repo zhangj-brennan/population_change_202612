@@ -36,13 +36,14 @@
   .line-chart .axis.y line { stroke: #dbdada; }
   .line-chart .axis.x line { stroke: black; }
   .line-chart .zero-line { stroke: black; stroke-width: 1; }
-  .line-chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .line-chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .line-chart .dot { stroke: none; }
   .line-chart .focus-line { stroke: black; stroke-width: 1; stroke-dasharray: 2 2; }
   .line-chart .focus-dot { stroke: none; }
   .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding-left: calc(52 / 556 * 100%); }
   .chart-legend span { display: flex; align-items: center; gap: 5px; font-family: "Benton"; font-weight: normal; font-size: 11px; }
-  .chart-legend i { display: inline-block; width: 14px; height: 3px; }
+  .chart-legend svg { display: block; width: 24px; height: 6px; overflow: visible; }
+  .chart-legend line { stroke-width: 2; stroke-linecap: round; }
   .region-buttons {
     display: flex;
     flex-wrap: wrap;
@@ -199,9 +200,9 @@
   // so it is not comparable with the full July-to-July years that follow.
   const YEARS = [2021, 2022, 2023, 2024, 2025];
   const COMP_SERIES = [
-    { key: "natural", prefix: "NATURALCHG",       name: "Natural change",          color: "#4d4d4d" },
-    { key: "intl",    prefix: "INTERNATIONALMIG", name: "International migration", color: "var(--red)" },
-    { key: "dom",     prefix: "DOMESTICMIG",      name: "Domestic migration",      color: "var(--purple)" }
+    { key: "natural", prefix: "NATURALCHG",       name: "Natural change",          color: "var(--purple)", dash: null },
+    { key: "intl",    prefix: "INTERNATIONALMIG", name: "International migration", color: "var(--purple)", dash: "0.1 5" }, // round dots
+    { key: "dom",     prefix: "DOMESTICMIG",      name: "Domestic migration",      color: "var(--purple)", dash: "7 4" }    // dashes
   ].map(s => ({
     ...s,
     points: YEARS.map(yr => ({ yr, col: `${s.prefix}${yr}`, date: new Date(yr, 0, 1), label: String(yr) }))
@@ -278,6 +279,7 @@
         });
       groups.select("path.line")
         .style("stroke", d => d.color)
+        .style("stroke-dasharray", d => d.dash)
         .attr("d", d => lineGen(d.values));
       groups.selectAll("circle.dot")
         .data(d => d.values.filter(has).map(v => ({ ...v, color: d.color })))
@@ -351,7 +353,7 @@
   d3.select("#compLegend").selectAll("span")
     .data(COMP_SERIES)
     .join("span")
-    .html(d => `<i style="background:${d.color}"></i>${d.name}`);
+    .html(d => `<svg viewBox="0 0 24 6" aria-hidden="true"><line x1="1" x2="23" y1="3" y2="3" style="stroke:${d.color};stroke-dasharray:${d.dash || "none"}"></line></svg>${d.name}`);
 
   // Unit tabs: redraw the chart in the chosen unit.
   const unitTabs = document.querySelectorAll(".unit-tab");
