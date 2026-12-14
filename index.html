@@ -26,12 +26,11 @@
   .footnote { font-size: 11px; }
   .chart-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-bottom: 6px; }
   .chart-head h3 { margin-bottom: 0; }
-  .unit-toggle { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-right: calc(16 / 556 * 100%); /* chart's right margin, so it ends where the plot ends */ }
-  .unit-label { font-family: "Benton"; font-size: 11px; color: #8a8a8a; cursor: pointer; }
-  .unit-label.is-on { color: black; }
-  .unit-switch { position: relative; width: 28px; height: 15px; padding: 0; border: 1px solid black; border-radius: 0; background: white; cursor: pointer; }
-  .unit-switch .knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: 9px; background: black; transition: left 0.15s; }
-  .unit-switch[aria-checked="true"] .knob { left: 15px; }
+  .unit-tabs { display: flex; flex-shrink: 0; padding-right: calc(16 / 556 * 100%); /* chart's right margin, so it ends where the plot ends */ }
+  .unit-tab { font-family: "Benton"; font-size: 11px; line-height: 1; padding: 4px 7px; border: 1px solid black; border-radius: 0; background: white; color: black; cursor: pointer; white-space: nowrap; }
+  .unit-tab + .unit-tab { border-left: none; }
+  .unit-tab:hover { background: #eee; }
+  .unit-tab[aria-pressed="true"] { background: black; color: white; }
   .line-chart .axis text { font-family: "Benton"; font-weight: normal; font-size: 11px; fill: black; }
   .line-chart .axis path { display: none; }
   .line-chart .axis.y line { stroke: #dbdada; }
@@ -95,13 +94,13 @@
     <div class="chart-col">
       <div class="chart-head">
         <h3 id="compTitle"></h3>
-        <div class="unit-toggle">
-          <span class="unit-label is-on" data-unit="count">Count</span>
-          <button class="unit-switch" role="switch" aria-checked="false" aria-label="Show percent of total annual change"><span class="knob"></span></button>
-          <span class="unit-label" data-unit="percent">Percent of total annual change</span>
+        <div class="unit-tabs" role="group" aria-label="Chart units">
+          <button class="unit-tab" data-unit="count" aria-pressed="true">Count</button>
+          <button class="unit-tab" data-unit="rate" aria-pressed="false" title="Each component per 1,000 residents (average of the start and end population for the year)">Per 1,000 residents</button>
+          <button class="unit-tab" data-unit="gross" aria-pressed="false" title="Each component as a percent of all three components added together, ignoring their signs">Share of gross change</button>
         </div>
       </div>
-      <svg id="compChart" class="line-chart" role="img" aria-label="Line chart of natural change, international migration and domestic migration, 2020 to 2025"></svg>
+      <svg id="compChart" class="line-chart" role="img" aria-label="Line chart of natural change, international migration and domestic migration, 2021 to 2025"></svg>
       <div class="chart-legend" id="compLegend"></div>
     </div>
   </div>
@@ -196,36 +195,52 @@
 
   // ---- Line charts ------------------------------------------------------
   // Which CSV columns to plot and the date each one refers to.
-  const YEARS = [2020, 2021, 2022, 2023, 2024, 2025];
+  // 2020 is left out: in this vintage it covers only April 1 to July 1, 2020,
+  // so it is not comparable with the full July-to-July years that follow.
+  const YEARS = [2021, 2022, 2023, 2024, 2025];
   const COMP_SERIES = [
     { key: "natural", prefix: "NATURALCHG",       name: "Natural change",          color: "#4d4d4d" },
-    { key: "intl",    prefix: "INTERNATIONALMIG", name: "International migration", color: "var(--yellow)" },
+    { key: "intl",    prefix: "INTERNATIONALMIG", name: "International migration", color: "var(--red)" },
     { key: "dom",     prefix: "DOMESTICMIG",      name: "Domestic migration",      color: "var(--purple)" }
   ].map(s => ({
     ...s,
-    points: YEARS.map(yr => ({ col: `${s.prefix}${yr}`, totalCol: `NPOPCHG_${yr}`, date: new Date(yr, 0, 1), label: String(yr) }))
+    points: YEARS.map(yr => ({ yr, col: `${s.prefix}${yr}`, date: new Date(yr, 0, 1), label: String(yr) }))
   }));
 
   const CW = 556;
   const M = { top: 12, right: 16, bottom: 28, left: 52 };
   // Each point sits exactly on its year's tick on the x-axis.
-  const X_DOMAIN = [new Date(2020, 0, 1), new Date(2025, 0, 1)];
-  // "count" plots the raw numbers; "percent" plots each component as a share of
-  // that year's total population change (NPOPCHG). Set by the Count / Percent switch.
+  const X_DOMAIN = [new Date(YEARS[0], 0, 1), new Date(YEARS[YEARS.length - 1], 0, 1)];
+  // Set by the unit tabs:
+  //  "count": the raw numbers.
+  //  "rate":  per 1,000 residents, using the average of the start- and end-of-year
+  //           population (the Census Bureau's method; matches its R* columns).
+  //  "gross": each component as a percent of the three components' absolute values
+  //           added together, so it stays between -100% and +100% and keeps its sign
+  //           even when the net change is negative or close to zero.
   let unit = "count";
   const FORMATS = {
-    count:   { axis: d3.format("~s"), value: d3.format("+,") },
-    percent: { axis: d => d3.format(",")(d) + "%", value: d => d3.format("+,.1f")(d) + "%" }
+    count: { axis: d3.format("~s"), value: d3.format("+,") },
+    rate:  { axis: d3.format(",~f"), value: d => d3.format("+,.1f")(d) + " per 1,000" },
+    gross: { axis: d => d3.format(",")(d) + "%", value: d => d3.format("+,.0f")(d) + "%" }
   };
+  // Columns each year's rate and share need; regions sum these from their states.
+  const popCols = yr => [`POPESTIMATE${yr - 1}`, `POPESTIMATE${yr}`];
+  const compCols = yr => COMP_SERIES.map(s => `${s.prefix}${yr}`);
   function pointValue(row, p) {
-    if (unit === "count") return row[p.col];
-    const total = row[p.totalCol];
-    return total ? 100 * row[p.col] / total : NaN; // no share of a zero total
+    const count = row[p.col];
+    if (unit === "count") return count;
+    if (unit === "rate") {
+      const [a, b] = popCols(p.yr);
+      return 1000 * count / ((row[a] + row[b]) / 2);
+    }
+    const gross = d3.sum(compCols(p.yr), c => Math.abs(row[c]));
+    return gross ? 100 * count / gross : NaN;
   }
   const has = d => Number.isFinite(d.value);
-  // Hover text always shows both: "+12,345 (42.3%)".
-  const bothValues = v => FORMATS.count.value(v.count) +
-    (v.total ? ` (${FORMATS.percent.value(100 * v.count / v.total)})` : "");
+  // Hover text: the count, plus the chosen unit's value when it isn't count.
+  const hoverValue = v => FORMATS.count.value(v.count) +
+    (unit !== "count" && has(v) ? ` (${FORMATS[unit].value(v.value)})` : "");
 
   function makeLineChart(selector, CH, series) {
     const svg = d3.select(selector).attr("viewBox", `0 0 ${CW} ${CH}`);
@@ -247,7 +262,7 @@
 
     function draw(row) {
       placeName = row.NAME.replace(/\s*Region$/, "");
-      data = series.map(s => ({ ...s, values: s.points.map(p => ({ ...p, value: pointValue(row, p), count: row[p.col], total: row[p.totalCol] })) }));
+      data = series.map(s => ({ ...s, values: s.points.map(p => ({ ...p, value: pointValue(row, p), count: row[p.col] })) }));
       const all = data.flatMap(s => s.values.map(v => v.value)).filter(Number.isFinite);
       y.domain([Math.min(0, d3.min(all)), Math.max(0, d3.max(all))]).nice(5);
 
@@ -303,8 +318,8 @@
       const k = box.width / CW;
       const topY = d3.min(hits, d => y(d.v.value));
       const rows = allHits.map(d => series.length > 1
-        ? `<br><span class="sub">${d.s.name}: ${bothValues(d.v)}</span>`
-        : `<br><span class="sub">${bothValues(d.v)}</span>`).join("");
+        ? `<br><span class="sub">${d.s.name}: ${hoverValue(d.v)}</span>`
+        : `<br><span class="sub">${hoverValue(d.v)}</span>`).join("");
       tooltip
         .html(`<strong>${placeName}</strong><br><span class="sub">${allHits[0].v.label}</span>${rows}`)
         .style("top", (box.top + topY * k) + "px")
@@ -338,19 +353,15 @@
     .join("span")
     .html(d => `<i style="background:${d.color}"></i>${d.name}`);
 
-  // Count / percent switch: redraws the chart in the chosen unit.
-  const unitSwitch = document.querySelector(".unit-switch");
-  const unitLabels = document.querySelectorAll(".unit-label");
+  // Unit tabs: redraw the chart in the chosen unit.
+  const unitTabs = document.querySelectorAll(".unit-tab");
   let currentRow = null;
   function setUnit(next) {
     unit = next;
-    unitSwitch.setAttribute("aria-checked", unit === "percent");
-    unitLabels.forEach(l => l.classList.toggle("is-on", l.dataset.unit === unit));
+    unitTabs.forEach(t => t.setAttribute("aria-pressed", t.dataset.unit === unit));
     if (currentRow) drawComp(currentRow);
   }
-  unitSwitch.addEventListener("click", () =>
-    setUnit(unitSwitch.getAttribute("aria-checked") === "true" ? "count" : "percent"));
-  unitLabels.forEach(l => l.addEventListener("click", () => setUnit(l.dataset.unit)));
+  unitTabs.forEach(t => t.addEventListener("click", () => setUnit(t.dataset.unit)));
 
   function drawChart(row) {
     currentRow = row;
@@ -431,7 +442,7 @@
     { name: "South",     abbrs: ["AL","AR","FL","GA","KY","LA","MS","NC","OK","SC","TN","TX","VA","WV"] }
   ];
   const byAbbr = new Map(states.map(s => [s.abbr, s.data]));
-  const PLOTTED_COLS = COMP_SERIES.flatMap(s => s.points.flatMap(p => [p.col, p.totalCol]));
+  const PLOTTED_COLS = [...new Set(YEARS.flatMap(yr => [...compCols(yr), ...popCols(yr)]))];
 
   const regionsEl = document.createElement("div");
   regionsEl.className = "region-row";
