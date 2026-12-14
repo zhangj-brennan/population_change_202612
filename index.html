@@ -6,10 +6,21 @@
 <title>Components of Population Change</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  /* style.css looks for fonts in ../Benton Sans/, but they live in ./Benton Sans/ */
-  @font-face { font-family: "Benton"; src: url("Benton Sans/Benton Sans Book.otf"); }
-  @font-face { font-family: "BentonStrong"; src: url("Benton Sans/Benton Sans Bold.otf"); }
-  @font-face { font-family: "BentonMedium"; src: url("Benton Sans/Benton Sans Medium.otf"); }
+  /* Load Benton Sans from brennancenter.org (it allows cross-site font loading), so the
+     embed matches the site; an iframe can't inherit the host page's fonts. The local
+     Benton Sans/ files (not in git) are only a fallback for offline previews. */
+  @font-face { font-family: "Benton"; font-display: swap;
+    src: url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff2") format("woff2"),
+         url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff") format("woff"),
+         url("Benton Sans/Benton Sans Book.otf"); }
+  @font-face { font-family: "BentonMedium"; font-display: swap;
+    src: url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff2") format("woff2"),
+         url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Regular.woff") format("woff"),
+         url("Benton Sans/Benton Sans Medium.otf"); }
+  @font-face { font-family: "BentonStrong"; font-display: swap;
+    src: url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Bold.woff2") format("woff2"),
+         url("https://www.brennancenter.org/themes/custom/bcj/assets/fonts/benton/Benton-Bold.woff") format("woff"),
+         url("Benton Sans/Benton Sans Bold.otf"); }
   #container { max-width: 880px; margin: 10px auto; padding: 0 10px; }
   #title { max-width: none; padding-top: 7px; } /* style.css has 14px */
   .two-col {
