@@ -87,7 +87,11 @@
     .two-col .map-wrap { padding: 0 32px; }
     /* Place name on its own line, unit tabs below it. */
     .chart-head { flex-direction: column; align-items: flex-start; gap: 6px; }
-    .unit-tabs { padding-right: 0; padding-left: calc(52 / 556 * 100%); } /* same left inset as the title, so both start where the plot starts */
+    /* Title and unit tabs start at the left edge, in line with the region buttons above. */
+    .chart-col h3 { padding-left: 0; }
+    .unit-tabs { padding-right: 0; padding-left: 0; }
+    /* Same size as the region buttons above. */
+    .unit-tab { font-size: 13px; height: calc(300px * 71 / 880); padding: 0 8px; display: inline-flex; align-items: center; }
   }
 </style>
 </head>
