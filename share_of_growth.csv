@@ -1,4 +1,4 @@
-place,type,year,natural_count,international_count,domestic_count,growth_denominator,natural_share_pct,international_share_pct,domestic_share_pct
+place,type,year,natural_count,international_count,domestic_count,population_gains (sum of positive change),natural_share_pct,international_share_pct,domestic_share_pct
 United States,nation,2021,146036,376026,0,522062,28.0,72.0,0.0
 United States,nation,2022,224026,1672112,0,1896138,11.8,88.2,0.0
 United States,nation,2023,494611,2264137,0,2758748,17.9,82.1,0.0
