@@ -64,7 +64,7 @@ body {
 #title {
   max-width: none;
   border-top: 2px solid black;
-  padding-top: 14px;
+  padding-top: 7px; /* as on the main index page */
 }
 
 h1 {
@@ -112,12 +112,19 @@ h3 {
   color: white;
 }
 
+/* Flush left, same size as the main index page's region buttons */
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  padding: 10px 20px 0;
+  gap: 4px;
 }
-.tabs .toggle-btn + .toggle-btn { margin-left: -1px; }
+.tabs .toggle-btn {
+  font-size: 13px;
+  height: calc(300px * 71 / 880);
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+}
 
 .panel {
   max-width: none;
@@ -181,7 +188,7 @@ h3 {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 10px 20px 14px;
+  padding: 10px 0 14px;
 }
 .legend h3 {
   flex: none;
@@ -217,7 +224,7 @@ h3 {
 
 .map-wrap {
   position: relative;
-  padding: 8px;
+  padding: 0;
 }
 
 svg { display: block; width: 100%; height: auto; }
