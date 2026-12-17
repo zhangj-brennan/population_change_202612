@@ -116,7 +116,7 @@
           <button class="unit-tab" data-unit="share" aria-pressed="false" title="Each component as a percent of the components that added people that year; a component that lost people counts as 0%">Share of Population Gains</button>
         </div>
       </div>
-      <svg id="compChart" class="line-chart" role="img" aria-label="Line chart of natural change, international migration and domestic migration, 2021 to 2025"></svg>
+      <svg id="compChart" class="line-chart" role="img" aria-label="Line chart of natural change, international migration and domestic migration, 2021 to 2026"></svg>
       <div class="chart-legend" id="compLegend"></div>
     </div>
   </div>
@@ -150,15 +150,15 @@
     "50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"
   };
 
-  // Load the Census file live. The file starts with a byte-order mark, which is stripped
-  // so the first column is read as "SUMLEV".
+  // Load the Census file live. The file starts with a byte-order mark and a title row
+  // ("NST-EST2026-ALLDATA,,,"); both are stripped so the header row is read first.
   let rows;
   try {
-    const text = await d3.text("NST-EST2025-ALLDATA.csv");
-    rows = d3.csvParse(text.replace(/^﻿/, ""), d3.autoType);
+    const text = await d3.text("NST-EST2026-ALLDATA.csv");
+    rows = d3.csvParse(text.replace(/^﻿/, "").replace(/^NST-EST[^\n]*\n/, ""), d3.autoType);
   } catch (err) {
     document.querySelector(".map-wrap").insertAdjacentHTML("beforeend",
-      '<div class="status">Could not load NST-EST2025-ALLDATA.csv. Open this page through a local web server rather than directly from the file.</div>');
+      '<div class="status">Could not load NST-EST2026-ALLDATA.csv. Open this page through a local web server rather than directly from the file.</div>');
     return;
   }
 
@@ -214,7 +214,7 @@
   // Which CSV columns to plot and the date each one refers to.
   // 2020 is left out: in this vintage it covers only April 1 to July 1, 2020,
   // so it is not comparable with the full July-to-July years that follow.
-  const YEARS = [2021, 2022, 2023, 2024, 2025];
+  const YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
   const COMP_SERIES = [
     { key: "natural", prefix: "NATURALCHG",       name: "Natural change", legendNote: " (births minus deaths)", color: "var(--purple)", dash: null },
     { key: "intl",    prefix: "INTERNATIONALMIG", name: "International migration", color: "var(--purple)", dash: "0.1 5" }, // round dots
