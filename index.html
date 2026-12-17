@@ -470,5 +470,23 @@
   select(usBtn, null, nationRow);
 })();
 </script>
+<script>
+// When embedded, report this page's height to the host page so its iframe
+// can fit the content exactly (see projection/README-embedding.md).
+(function () {
+  if (window.parent === window) return;
+  var el = document.getElementById("container"), last = 0;
+  function send() {
+    var h = Math.ceil(el.getBoundingClientRect().bottom + window.scrollY +
+      parseFloat(getComputedStyle(el).marginBottom || 0));
+    if (h !== last) { last = h; window.parent.postMessage({ type: "bc-embed-height", height: h }, "*"); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(send).observe(el);
+  window.addEventListener("load", send);
+  window.addEventListener("resize", send);
+  if (document.fonts) document.fonts.ready.then(send);
+  send();
+})();
+</script>
 </body>
 </html>
