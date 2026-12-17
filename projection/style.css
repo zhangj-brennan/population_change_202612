@@ -89,8 +89,6 @@ h3 {
 
 .footnote {
   font-size: 11px;
-  width: 500px;
-  max-width: 100%;
 }
 .footnote strong {
   font-family: "BentonStrong";
@@ -113,12 +111,23 @@ h3 {
 }
 
 /* Flush left, same size as the main index page's region buttons */
+.tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tabs-label {
+  flex: none;
+  font-size: 13px;
+}
 .tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
 .tabs .toggle-btn {
+  font-family: "Benton";
   font-size: 13px;
   height: calc(300px * 71 / 880);
   padding: 0 8px;

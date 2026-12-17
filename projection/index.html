@@ -22,14 +22,17 @@
   </div>
 
   <div class="panel">
-    <div class="tabs" id="tabs" role="tablist" aria-label="Projection based on"></div>
+    <div class="tabs-row">
+      <h3 class="tabs-label" id="tabsLabel">Number of seats based on</h3>
+      <div class="tabs" id="tabs" role="tablist" aria-labelledby="tabsLabel"></div>
+    </div>
     <div class="legend">
       <h3>Change in seats</h3>
       <div class="legend-buckets" id="legendBuckets"></div>
       <span class="legend-note" id="noDataNote"><span class="swatch"></span> DC — no voting House seat</span>
     </div>
     <div class="map-wrap">
-      <svg id="chart" viewBox="0 30 1100 710" role="img" aria-label="Map of US states morphing between true geography and an equal-area tile grid"></svg>
+      <svg id="chart" viewBox="0 95 1100 580" role="img" aria-label="Map of US states morphing between true geography and an equal-area tile grid"></svg>
       <div id="status" class="status">Loading state boundaries…</div>
     </div>
     <div class="controls">
@@ -86,9 +89,9 @@
   const CALLOUT_GAP = 5;
 
   const SCENARIOS = [
-    { key: "1yr", label: "1-Year Trend", file: "1_year_vintage_2026.csv" },
-    { key: "3yr", label: "3-Year Trend", file: "3_year_vintage_2026.csv" },
-    { key: "6yr", label: "6-Year Trend", file: "6_year_vintage_2026.csv" }
+    { key: "1yr", label: "2025-26 growth trend", file: "1_year_vintage_2026.csv" },
+    { key: "3yr", label: "2023-26 growth trend", file: "3_year_vintage_2026.csv" },
+    { key: "6yr", label: "2020-26 growth trend", file: "6_year_vintage_2026.csv" }
   ];
 
   // Each CSV: state,current_est_population,new_2030_population,house_seats,change_from_2020
@@ -110,7 +113,9 @@
   const seatWord = v => Math.abs(v) === 1 ? "seat" : "seats";
 
   const COLS = 11, ROWS = 8;
-  const CELL = 80, GAP = 3;
+  // 71 × 8 rows = 568, the height of the geographic map (y 101–669), so the
+  // viewBox can be cropped to the map without clipping the cartogram.
+  const CELL = 71, GAP = 3;
   const GRID_W = COLS * CELL, GRID_H = ROWS * CELL;
   const GRID_X0 = (CANVAS_W - GRID_W) / 2, GRID_Y0 = (HEIGHT - GRID_H) / 2;
 
