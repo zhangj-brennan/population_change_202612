@@ -55,13 +55,14 @@ body {
 }
 
 #container {
-  max-width: 700px;
+  box-sizing: content-box; /* the 880px excludes the side padding, as on the main index page */
+  max-width: 880px;
   margin: 10px auto;
   padding: 0 10px;
 }
 
 #title {
-  max-width: 800px;
+  max-width: none;
   border-top: 2px solid black;
   padding-top: 14px;
 }
@@ -119,7 +120,7 @@ h3 {
 .tabs .toggle-btn + .toggle-btn { margin-left: -1px; }
 
 .panel {
-  max-width: 800px;
+  max-width: none;
   margin-top: 20px;
   overflow: hidden;
 }
