@@ -1,32 +1,30 @@
 # Embedding this map
 
-Live URL: https://zhangj-brennan.github.io/midterms/projected_2030_congressional_reapportionment/index.html
+Live URL: https://zhangj-brennan.github.io/population_change_202612/projection/index.html
 
-Use this snippet wherever the map is embedded (currently: the Drupal site).
-See `geo_to_carto_template/README-embedding.md` in the repo root for why a
-plain fixed `height` doesn't work and how these numbers were measured.
+The page centers itself and is at most 700px wide, so the iframe can be full
+width. Use this snippet wherever the map is embedded:
 
 ```html
 <style>
-  .reapportionment-map { height: 760px; }
-  @media (max-width: 800px) { .reapportionment-map { height: 750px; } }
-  @media (max-width: 700px) { .reapportionment-map { height: 680px; } }
-  @media (max-width: 600px) { .reapportionment-map { height: 620px; } }
-  @media (max-width: 500px) { .reapportionment-map { height: 590px; } }
-  @media (max-width: 400px) { .reapportionment-map { height: 560px; } }
+  .reapportionment-2030 { height: 760px; }
+  @media (max-width: 600px) { .reapportionment-2030 { height: 700px; } }
+  @media (max-width: 500px) { .reapportionment-2030 { height: 640px; } }
+  @media (max-width: 400px) { .reapportionment-2030 { height: 610px; } }
 </style>
-<p>
-    <iframe class="reapportionment-map" style="border:0;display:block;width:100%;" src="https://zhangj-brennan.github.io/midterms/projected_2030_congressional_reapportionment/index.html" width="100%" frameborder="0" scrolling="no" title="Embedded content"></iframe>
-</p>
+<iframe class="reapportionment-2030"
+  src="https://zhangj-brennan.github.io/population_change_202612/projection/index.html"
+  style="border:0;display:block;width:100%;" width="100%" frameborder="0"
+  scrolling="no" title="Projected 2030 Congressional Reapportionment"></iframe>
 ```
 
 ## Notes
 
-- The 560px/590px tiers are close to the actual measured content height
-  (~545px at 360px wide, ~610px at 600px wide) — only ~15–30px of margin.
-  If you ever add content to the page (e.g. a longer footnote), re-measure
-  and bump these up, or you risk clipping instead of extra whitespace.
+- Measured content height (Benton loaded, headless Chrome, 2026-12-17):
+  728px at 700px wide and up, 664px at 600, 599px at 500, 566px at 400,
+  585px at 360 (the tabs wrap). Each tier leaves about 25–40px of margin.
+  If you add content to the page (e.g. a longer footnote), re-measure and
+  raise these, or the bottom will be clipped.
+- Fonts load from brennancenter.org, the same way as the main index page.
 - Requires a text format that doesn't strip `<style>` tags (Drupal's "Full
-  HTML", not a restricted format) — confirmed working as of 2026-08-26.
-- If it still looks too tall after this, check for padding/margin coming
-  from the Drupal theme around the embed block itself, not the iframe.
+  HTML", not a restricted format).
